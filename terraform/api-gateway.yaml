@@ -1,0 +1,244 @@
+openapi: "3.0.1"
+info:
+  title: "${api_name}"
+  version: "1.0"
+  description: >-
+    Productos de la tienda del usuario autenticado (app de vendedores). Mismo
+    contrato que /api/products del backend Nest, sin las variantes (no se
+    migraron). La tienda pública lee de ctv-api-products-public-<env>. El token
+    lo valida la Lambda authorizer compartida (lambda-authorizer-v1); el body y
+    las reglas, cada Lambda (formato { code, message, errors } del backend).
+
+x-amazon-apigateway-gateway-responses:
+  UNAUTHORIZED:
+    statusCode: 401
+    responseTemplates:
+      application/json: '{"code": 401, "message": "Invalid or expired token", "errors": null}'
+  ACCESS_DENIED:
+    statusCode: 403
+    responseTemplates:
+      application/json: '{"code": 403, "message": "Forbidden", "errors": null}'
+  MISSING_AUTHENTICATION_TOKEN:
+    # En REST APIs, una ruta inexistente responde 403 "Missing Authentication Token".
+    statusCode: 404
+    responseTemplates:
+      application/json: '{"code": 404, "message": "Resource not found", "errors": null}'
+  RESOURCE_NOT_FOUND:
+    statusCode: 404
+    responseTemplates:
+      application/json: '{"code": 404, "message": "Resource not found", "errors": null}'
+  THROTTLED:
+    statusCode: 429
+    responseTemplates:
+      application/json: '{"code": 429, "message": "Too many requests", "errors": null}'
+  DEFAULT_5XX:
+    responseTemplates:
+      application/json: '{"code": 500, "message": "Internal server error", "errors": null}'
+
+paths:
+  /products:
+    post:
+      summary: Crea un producto (sin imágenes)
+      security:
+        - LambdaAuthorizer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProduct"
+      responses:
+        "201":
+          description: OK
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        # Las integraciones Lambda proxy siempre invocan con POST.
+        httpMethod: POST
+        uri: "${uris["create-product"]}"
+        passthroughBehavior: when_no_match
+    get:
+      summary: Productos de la tienda, filtrados y paginados
+      security:
+        - LambdaAuthorizer: []
+      parameters:
+        - { name: categoryId, in: query, required: false, schema: { type: string, format: uuid } }
+        - { name: name, in: query, required: false, schema: { type: string } }
+        - { name: isActive, in: query, required: false, schema: { type: string, enum: ["true", "false"] } }
+        - { name: page, in: query, required: false, schema: { type: integer, minimum: 1 } }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1 } }
+        - { name: order, in: query, required: false, schema: { type: string, enum: [ASC, DESC] } }
+      responses:
+        "200":
+          description: OK
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        # Las integraciones Lambda proxy siempre invocan con POST.
+        httpMethod: POST
+        uri: "${uris["list-products"]}"
+        passthroughBehavior: when_no_match
+  /products/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      summary: El producto con su categoría, ancestros e imágenes
+      security:
+        - LambdaAuthorizer: []
+      responses:
+        "200":
+          description: OK
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        # Las integraciones Lambda proxy siempre invocan con POST.
+        httpMethod: POST
+        uri: "${uris["get-product"]}"
+        passthroughBehavior: when_no_match
+    patch:
+      summary: Cambia campos y/o la lista final de imágenes
+      security:
+        - LambdaAuthorizer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProduct"
+      responses:
+        "200":
+          description: OK
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        # Las integraciones Lambda proxy siempre invocan con POST.
+        httpMethod: POST
+        uri: "${uris["update-product"]}"
+        passthroughBehavior: when_no_match
+    delete:
+      summary: Borrado lógico
+      security:
+        - LambdaAuthorizer: []
+      responses:
+        "200":
+          description: OK
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        # Las integraciones Lambda proxy siempre invocan con POST.
+        httpMethod: POST
+        uri: "${uris["delete-product"]}"
+        passthroughBehavior: when_no_match
+
+components:
+  securitySchemes:
+    LambdaAuthorizer:
+      type: apiKey
+      name: Authorization
+      in: header
+      x-amazon-apigateway-authtype: custom
+      x-amazon-apigateway-authorizer:
+        type: token
+        authorizerUri: "${authorizer_invoke_uri}"
+        identitySource: method.request.header.Authorization
+        authorizerResultTtlInSeconds: 300
+
+  responses:
+    Error:
+      description: Error con código de negocio
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+  schemas:
+    Attribute:
+      type: object
+      required: [attributeKey, attributeLabel, value]
+      properties:
+        attributeKey: { type: string }
+        attributeLabel: { type: string }
+        value: { type: string }
+    CreateProduct:
+      type: object
+      required: [categoryId, name, basePrice]
+      properties:
+        categoryId: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: string, nullable: true }
+        basePrice: { type: number }
+        isActive: { type: boolean }
+        attributes: { type: array, items: { $ref: "#/components/schemas/Attribute" } }
+    UpdateProduct:
+      type: object
+      properties:
+        categoryId: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: string, nullable: true }
+        basePrice: { type: number }
+        isActive: { type: boolean }
+        attributes: { type: array, items: { $ref: "#/components/schemas/Attribute" } }
+        images:
+          type: array
+          description: >-
+            Lista final en orden (la primera es la portada). Cada una con id (ya
+            registrada) o s3Key (subida a <tenantId>/products/<id>/). Las que no
+            se listan se quitan.
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              s3Key: { type: string }
+    Error:
+      type: object
+      properties:
+        code:
+          type: integer
+          description: Código de negocio (10, 13, 14, 15, 18, 19) o status HTTP
+        message:
+          type: string
+        errors:
+          type: array
+          nullable: true
+          items:
+            type: string

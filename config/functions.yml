@@ -1,0 +1,36 @@
+# Una entrada por función HTTP de src/functions/ (serverless-offline, solo local).
+# stream-products no se ejecuta en local.
+createProduct:
+  handler: src/functions/create-product/index.handler
+  events:
+    - httpApi:
+        path: /products
+        method: post
+
+listProducts:
+  handler: src/functions/list-products/index.handler
+  events:
+    - httpApi:
+        path: /products
+        method: get
+
+getProduct:
+  handler: src/functions/get-product/index.handler
+  events:
+    - httpApi:
+        path: /products/{id}
+        method: get
+
+updateProduct:
+  handler: src/functions/update-product/index.handler
+  events:
+    - httpApi:
+        path: /products/{id}
+        method: patch
+
+deleteProduct:
+  handler: src/functions/delete-product/index.handler
+  events:
+    - httpApi:
+        path: /products/{id}
+        method: delete
