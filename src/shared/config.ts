@@ -20,6 +20,10 @@ export const config = {
   get productsTable(): string {
     return requireEnv('DYNAMODB_TABLE_PRODUCTS_WRITE');
   },
+  /** ctv-tbl-products-read-<env> (la llena lambda-event-rule-v1; solo lectura, para /store). */
+  get productsReadTable(): string {
+    return requireEnv('DYNAMODB_TABLE_PRODUCTS_READ');
+  },
   /** ctv-tbl-categories-write-<env> (de lambda-categories-v1; solo lectura). */
   get categoriesTable(): string {
     return requireEnv('DYNAMODB_TABLE_CATEGORIES_WRITE');

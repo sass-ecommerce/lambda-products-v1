@@ -13,13 +13,15 @@ Migración a serverless del módulo `products` de `backend-chapa-tu-venta` (Nest
 | `get-product` | `GET /products/{id}` | 200, el producto con `attributes`, `category`, `categories` (ancestros raíz → categoría) e `images` |
 | `update-product` | `PATCH /products/{id}` | 200, `{ id }`; campos opcionales e `images` (lista final) |
 | `delete-product` | `DELETE /products/{id}` | 200, `data: null` (borrado lógico) |
+| `list-store-products` | `GET /store/products` (pública) | 200, `{ items, nextToken }`: solo activos; query `tenantId`, `limit` (1–100), `nextToken` |
+| `get-store-product` | `GET /store/products/{id}` (pública) | 200, el producto; inactivo o borrado, 404 |
 | `stream-products` | stream de la tabla | publica `product.created`, `product.updated`, `product.deleted` |
 
 Errores de negocio (los de Nest): 10 producto no encontrado (404), 13 categoría no encontrada en la tienda (422), 14 imagen no encontrada (404), 15 key de imagen de otro producto (422), 18 lista de imágenes inválida (422). Nuevo: 19 usuario sin tienda (403).
 
 **No se migran** las variantes ni sus imágenes (`/products/:id/variants…`, `/products/variants/…`) ni `GET /products/:id/images`: ni la app ni customer-web los usan y no había datos. `basePrice` sale como número (Nest lo devolvía como texto, `"39.90"`; la app acepta los dos).
 
-La tienda pública (customer-web) **no lee de aquí**: lee `ctv-tbl-products-read-<env>` con `get-dynamodb-products` de `lambda-users-products-v1`, en `ctv-api-products-public-<env>`.
+**Tienda pública** (`*store*`, la usa customer-web): sin token, así que nunca debe exponer datos internos. Responde una lista cerrada de campos (`models/store-product.ts`) y oculta los productos inactivos y borrados. Lee `ctv-tbl-products-read-<env>`, que llena `event-rule-products` (`lambda-event-rule-v1`); el ítem guardado está en `test/data/store-products.reader.test.ts`, igual que en el contrato de ese repo. La ruta y su permiso de invocación están en `ctv-infrastructure-api-01`, no aquí.
 
 ## Estructura
 
