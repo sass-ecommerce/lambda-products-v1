@@ -34,3 +34,17 @@ deleteProduct:
     - httpApi:
         path: /products/{id}
         method: delete
+
+listStoreProducts:
+  handler: src/functions/list-store-products/index.handler
+  events:
+    - httpApi:
+        path: /store/products
+        method: get
+
+getStoreProduct:
+  handler: src/functions/get-store-product/index.handler
+  events:
+    - httpApi:
+        path: /store/products/{id}
+        method: get

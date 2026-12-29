@@ -63,3 +63,23 @@ module "stream_products" {
   aws_region = var.aws_region
   tags       = local.tags
 }
+
+module "list_store_products" {
+  source = "./list-store-products"
+
+  project    = local.project
+  role_arn   = data.aws_ssm_parameter.lambda_role_arn.value
+  stage      = local.stage
+  aws_region = var.aws_region
+  tags       = local.tags
+}
+
+module "get_store_product" {
+  source = "./get-store-product"
+
+  project    = local.project
+  role_arn   = data.aws_ssm_parameter.lambda_role_arn.value
+  stage      = local.stage
+  aws_region = var.aws_region
+  tags       = local.tags
+}

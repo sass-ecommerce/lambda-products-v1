@@ -7,5 +7,7 @@ output "lambda_names" {
     module.update_product.lambda_name,
     module.delete_product.lambda_name,
     module.stream_products.lambda_name,
+    module.list_store_products.lambda_name,
+    module.get_store_product.lambda_name,
   ]
 }
